@@ -1,0 +1,78 @@
+# SQL for each MCP tool. Edit table/column names to match YOUR Informix schema.
+# Use "?" placeholders only (parameterized via ODBC) - never string-concatenate input.
+# Column aliases become the JSON keys returned to the AI client.
+
+get_current_balance:
+  description: Current prepaid/main balance for a subscriber (by mobile number).
+  sql: |
+    SELECT FIRST 1
+           s.msisdn        AS msisdn,
+           b.main_balance  AS current_balance,
+           b.currency      AS currency,
+           b.expiry_date   AS balance_expiry,
+           b.last_updated  AS last_updated
+      FROM subscriber s
+      JOIN balance b ON b.subscriber_id = s.subscriber_id
+     WHERE s.msisdn = ?
+  single_row: true
+
+get_acc_balance:
+  description: Billing account balance / outstanding amount (by account number).
+  sql: |
+    SELECT FIRST 1
+           a.account_no       AS account_no,
+           a.account_name     AS account_name,
+           a.outstanding_amt  AS outstanding_amount,
+           a.credit_limit     AS credit_limit,
+           a.last_bill_date   AS last_bill_date,
+           a.due_date         AS due_date,
+           a.status           AS account_status
+      FROM account a
+     WHERE a.account_no = ?
+  single_row: true
+
+get_active_pkg:
+  description: Active packages / bundles / add-ons for a subscriber.
+  sql: |
+    SELECT p.pkg_code        AS package_code,
+           p.pkg_name        AS package_name,
+           sp.activated_on   AS activated_on,
+           sp.expires_on     AS expires_on,
+           sp.remaining_data AS remaining_data_mb,
+           sp.remaining_voice AS remaining_voice_min,
+           sp.remaining_sms  AS remaining_sms
+      FROM subscriber s
+      JOIN subscriber_pkg sp ON sp.subscriber_id = s.subscriber_id
+      JOIN package p        ON p.pkg_id = sp.pkg_id
+     WHERE s.msisdn = ?
+       AND sp.status = 'A'
+       AND (sp.expires_on IS NULL OR sp.expires_on >= CURRENT)
+     ORDER BY sp.expires_on
+  single_row: false
+
+get_last_recharges:
+  description: Most recent recharges / top-ups for a subscriber.
+  sql: |
+    SELECT FIRST 10
+           r.recharge_date AS recharge_date,
+           r.amount        AS amount,
+           r.channel       AS channel,
+           r.reference_no  AS reference_no
+      FROM subscriber s
+      JOIN recharge r ON r.subscriber_id = s.subscriber_id
+     WHERE s.msisdn = ?
+     ORDER BY r.recharge_date DESC
+  single_row: false
+
+get_subscriber_info:
+  description: Basic subscriber profile and status.
+  sql: |
+    SELECT FIRST 1
+           s.msisdn        AS msisdn,
+           s.account_no    AS account_no,
+           s.connection_type AS connection_type,
+           s.status        AS status,
+           s.activated_on  AS activated_on
+      FROM subscriber s
+     WHERE s.msisdn = ?
+  single_row: true
