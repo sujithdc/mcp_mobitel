@@ -1,0 +1,16 @@
+{
+  "name": "mcp_mobitel (dummy data)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "containerEnv": {
+    "DB_BACKEND": "mock",
+    "MCP_TRANSPORT": "http",
+    "MCP_PORT": "8000",
+    "MCP_API_KEYS": "demo-key"
+  },
+  "postCreateCommand": "pip install mcp PyYAML python-dotenv uvicorn httpx",
+  "postStartCommand": "nohup python server.py > /tmp/server.log 2>&1 &",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "MCP server", "onAutoForward": "notify" }
+  }
+}

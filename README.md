@@ -32,6 +32,20 @@ curl -s -X POST http://localhost:8000/mcp -H "Authorization: Bearer demo-key" \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}' -i
 ```
 
+## Run on GitHub
+**GitHub Actions** – every push starts the server with dummy data and calls every tool
+(`.github/workflows/run-mcp.yml`). See results under the repo's **Actions** tab, or run it
+manually with *Run workflow*.
+
+**GitHub Codespaces** – live server with a URL:
+1. Repo page → **Code** → **Codespaces** → **Create codespace on main**
+2. The server starts automatically on port 8000 (dummy data, API key `demo-key`)
+3. **Ports** tab → right-click 8000 → *Port visibility* → *Public* to call it from outside
+4. Endpoint: `https://<codespace-name>-8000.app.github.dev/mcp`
+5. Test it: `python tests/smoke_test.py http://localhost:8000/mcp demo-key`
+
+Codespaces stop after ~30 min idle; for a permanent server, host it on a VM or a service like Render.
+
 ## 1. Prerequisites (real Informix)
 - Python 3.10+
 - unixODBC + **Informix Client SDK (CSDK)** ODBC driver (`iclit09b.so`)

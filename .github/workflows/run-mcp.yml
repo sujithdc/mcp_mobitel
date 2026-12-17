@@ -1,0 +1,39 @@
+name: Run MCP server (dummy data)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  run-and-test:
+    runs-on: ubuntu-latest
+    env:
+      DB_BACKEND: mock
+      MCP_TRANSPORT: http
+      MCP_PORT: "8000"
+      MCP_API_KEYS: demo-key
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies (no Informix driver needed for mock mode)
+        run: pip install mcp PyYAML python-dotenv uvicorn httpx
+
+      - name: Start MCP server
+        run: |
+          nohup python server.py > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://localhost:8000/mcp && break
+            sleep 1
+          done
+
+      - name: Call every tool
+        run: python tests/smoke_test.py http://localhost:8000/mcp demo-key
+
+      - name: Server log
+        if: always()
+        run: cat server.log
